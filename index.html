@@ -54,7 +54,7 @@ label {
   font-size: 14px;
   margin-top: 16px;
 }
-input, textarea {
+input, textarea, select {
   display: block;
   width: 100%;
   min-width: 0;
@@ -68,7 +68,7 @@ input, textarea {
   color-scheme: dark;
 }
 textarea { resize: vertical; }
-#status, #liveStatus {
+.message {
   color: #bbb;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -101,6 +101,13 @@ textarea { resize: vertical; }
   gap: 10px;
 }
 .actions button { flex: 1; }
+.summary {
+  background: #242033;
+  border-radius: 12px;
+  padding: 16px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -112,7 +119,7 @@ textarea { resize: vertical; }
   <section>
     <h2>ライブ管理システム</h2>
     <button id="login" disabled>Googleでログイン</button>
-    <p id="status">接続準備中...</p>
+    <p id="status" class="message">接続準備中...</p>
     <p id="role"></p>
     <button id="logout" hidden>ログアウト</button>
   </section>
@@ -120,7 +127,7 @@ textarea { resize: vertical; }
   <section id="adminPanel" hidden>
     <h2>管理者ダッシュボード</h2>
     <button id="openLives">ライブ管理</button>
-    <button disabled>演者管理（準備中）</button>
+    <button id="openArtists">演者管理</button>
     <button disabled>タイムテーブル（準備中）</button>
     <button disabled>チケット・収支管理（準備中）</button>
   </section>
@@ -128,61 +135,105 @@ textarea { resize: vertical; }
   <section id="livePanel" hidden>
     <h2>ライブ管理</h2>
     <button id="newLive">＋ 新規ライブ作成</button>
-    <p id="liveStatus"></p>
+    <p id="liveStatus" class="message"></p>
     <div id="liveList"></div>
     <button id="closeLives" class="secondary">戻る</button>
   </section>
 
   <section id="formPanel" hidden>
     <h2 id="formTitle">新規ライブ作成</h2>
-
     <form id="liveForm">
       <label>ライブ名
-        <input id="liveName" required maxlength="120"
-          placeholder="ライブタイトル">
+        <input id="liveName" required maxlength="120">
       </label>
-
       <label>開催日
         <input id="liveDate" type="date" required>
       </label>
-
       <label>会場
-        <input id="venue" required maxlength="120"
-          placeholder="会場名">
+        <input id="venue" required maxlength="120">
       </label>
-
       <label>開場時間
         <input id="openTime" type="time">
       </label>
-
       <label>開演時間
         <input id="startTime" type="time">
       </label>
-
       <label>チケット料金（円）
         <input id="ticketPrice" type="number"
           min="0" step="1" required value="3000">
       </label>
-
       <label>ドリンク料金（円）
         <input id="drinkPrice" type="number"
           min="0" step="1" required value="500">
       </label>
-
       <label>定員（人）
         <input id="capacity" type="number"
           min="1" step="1" required value="70">
       </label>
-
       <label>備考
-        <textarea id="memo" rows="4"
-          maxlength="3000"
-          placeholder="ライブの詳細や注意事項"></textarea>
+        <textarea id="memo" rows="4" maxlength="3000"></textarea>
       </label>
-
-      <p id="formStatus"></p>
+      <p id="formStatus" class="message"></p>
       <button id="saveLive" type="submit">保存する</button>
       <button id="cancelForm" type="button"
+        class="secondary">キャンセル</button>
+    </form>
+  </section>
+
+  <section id="selectLivePanel" hidden>
+    <h2>演者管理</h2>
+    <p>管理するライブを選択してください。</p>
+    <p id="selectStatus" class="message"></p>
+    <div id="selectLiveList"></div>
+    <button id="closeSelect" class="secondary">戻る</button>
+  </section>
+
+  <section id="manageArtistPanel" hidden>
+    <h2>演者管理</h2>
+    <h3 id="selectedLiveName"></h3>
+    <div id="artistSummary" class="summary"></div>
+    <button id="newArtist">＋ 演者を追加</button>
+    <p id="artistStatus" class="message"></p>
+    <div id="artistList"></div>
+    <button id="closeArtists" class="secondary">戻る</button>
+  </section>
+
+  <section id="artistFormPanel" hidden>
+    <h2 id="artistFormTitle">演者登録</h2>
+    <form id="artistForm">
+      <label>活動名・演者名
+        <input id="artistName" required maxlength="100"
+          placeholder="演者名">
+      </label>
+      <label>GoogleアカウントUID（任意）
+        <input id="artistUid" maxlength="128"
+          placeholder="後から登録可能">
+      </label>
+      <label>出演開始時間
+        <input id="artistStart" type="time">
+      </label>
+      <label>出演終了時間
+        <input id="artistEnd" type="time">
+      </label>
+      <label>セットリスト
+        <textarea id="setlist" rows="6" maxlength="5000"
+          placeholder="1. 曲名&#10;2. 曲名&#10;3. 曲名"></textarea>
+      </label>
+      <label>チケット販売枚数
+        <input id="soldTickets" type="number"
+          min="0" step="1" required value="0">
+      </label>
+      <label>チケットバック合計（円）
+        <input id="ticketBack" type="number"
+          min="0" step="1" required value="0">
+      </label>
+      <label>備考
+        <textarea id="artistMemo" rows="4"
+          maxlength="3000"></textarea>
+      </label>
+      <p id="artistFormStatus" class="message"></p>
+      <button id="saveArtist" type="submit">保存する</button>
+      <button id="cancelArtist" type="button"
         class="secondary">キャンセル</button>
     </form>
   </section>
@@ -190,6 +241,8 @@ textarea { resize: vertical; }
   <section id="artistPanel" hidden>
     <h2>一般ユーザー画面</h2>
     <p>演者向け機能は準備中です。</p>
+    <p>あなたのアカウントUID</p>
+    <p id="userUid" class="message"></p>
   </section>
 </main>
 
@@ -213,6 +266,7 @@ import {
   getDocsFromServer,
   updateDoc,
   deleteDoc,
+  runTransaction,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -233,10 +287,14 @@ const provider = new GoogleAuthProvider();
 const $ = id => document.getElementById(id);
 
 let authVersion = 0;
+let viewVersion = 0;
 let isAdmin = false;
 let editingId = null;
-let listVersion = 0;
+let selectedLiveId = null;
+let editingArtistId = null;
 let saving = false;
+let currentPanel = null;
+let artistReturnPanel = "selectLivePanel";
 
 const fields = [
   "liveName", "liveDate", "venue",
@@ -244,42 +302,135 @@ const fields = [
   "drinkPrice", "capacity", "memo"
 ];
 
+const artistFields = [
+  "artistName", "artistUid",
+  "artistStart", "artistEnd",
+  "setlist", "soldTickets",
+  "ticketBack", "artistMemo"
+];
+
 function showPanel(name) {
-  ["adminPanel", "livePanel", "formPanel", "artistPanel"]
-    .forEach(id => $(id).hidden = id !== name);
+  ++viewVersion;
+  currentPanel = name;
+
+  [
+    "adminPanel", "livePanel", "formPanel",
+    "selectLivePanel", "manageArtistPanel",
+    "artistFormPanel", "artistPanel"
+  ].forEach(id => $(id).hidden = id !== name);
+}
+
+function validSession(version) {
+  return version === authVersion &&
+    isAdmin && !!auth.currentUser;
+}
+
+function errorText(error) {
+  return error.code || error.message || String(error);
+}
+
+function yen(value) {
+  return "¥" + Number(value || 0).toLocaleString();
+}
+
+function createButton(text, handler, className = "") {
+  const button = document.createElement("button");
+  button.textContent = text;
+  button.className = className;
+  button.onclick = handler;
+  return button;
+}
+
+function createCard(titleText, infoText) {
+  const card = document.createElement("div");
+  card.className = "live-card";
+
+  const title = document.createElement("h3");
+  title.textContent = titleText;
+
+  const info = document.createElement("p");
+  info.textContent = infoText;
+
+  card.append(title, info);
+  return card;
+}
+
+function setBusy(value) {
+  saving = value;
+
+  [
+    "saveLive", "cancelForm",
+    "saveArtist", "cancelArtist",
+    "logout"
+  ].forEach(id => $(id).disabled = value);
+}
+
+function collectFields(keys, numericKeys) {
+  const data = {};
+
+  keys.forEach(key => {
+    data[key] = $(key).value.trim();
+  });
+
+  numericKeys.forEach(key => {
+    data[key] = Number(data[key]);
+  });
+
+  return data;
+}
+
+function validNumber(value, minimum = 0) {
+  return Number.isSafeInteger(value) && value >= minimum;
 }
 
 $("login").onclick = async () => {
   $("login").disabled = true;
+
   try {
     await signInWithPopup(auth, provider);
   } catch (error) {
-    $("status").textContent = error.code || error.message;
+    $("status").textContent = errorText(error);
   } finally {
     $("login").disabled = false;
   }
 };
 
 $("logout").onclick = async () => {
+  if (saving) return;
+
   try {
     await signOut(auth);
   } catch (error) {
-    $("status").textContent = error.message;
+    $("status").textContent = errorText(error);
   }
 };
 
 onAuthStateChanged(auth, async user => {
   const version = ++authVersion;
-  ++listVersion;
+
   isAdmin = false;
   editingId = null;
+  selectedLiveId = null;
+  editingArtistId = null;
 
   $("login").disabled = false;
   $("login").hidden = !!user;
   $("logout").hidden = !user;
   $("role").textContent = "";
-  $("liveList").replaceChildren();
+  $("userUid").textContent = "";
+
+  [
+    "liveList", "selectLiveList", "artistList"
+  ].forEach(id => $(id).replaceChildren());
+
+  [
+    "artistSummary", "selectedLiveName",
+    "liveStatus", "selectStatus", "artistStatus",
+    "formStatus", "artistFormStatus"
+  ].forEach(id => $(id).textContent = "");
+
   $("liveForm").reset();
+  $("artistForm").reset();
   showPanel(null);
 
   if (!user) {
@@ -305,27 +456,33 @@ onAuthStateChanged(auth, async user => {
       ? "権限：管理者"
       : "権限：一般ユーザー";
 
+    $("userUid").textContent = user.uid;
+
     showPanel(isAdmin ? "adminPanel" : "artistPanel");
 
   } catch (error) {
     if (version !== authVersion) return;
+
     $("role").textContent = "権限の確認に失敗しました";
-    $("status").textContent = error.code || error.message;
+    $("status").textContent = errorText(error);
   }
 });
 
+// ライブ管理
+
 $("openLives").onclick = () => {
-  if (!isAdmin) return;
+  if (!isAdmin || saving) return;
   showPanel("livePanel");
   loadLives();
 };
 
 $("closeLives").onclick = () => {
-  if (isAdmin) showPanel("adminPanel");
+  if (isAdmin && !saving) showPanel("adminPanel");
 };
 
 $("newLive").onclick = () => {
   if (!isAdmin || saving) return;
+
   editingId = null;
   $("liveForm").reset();
   $("formTitle").textContent = "新規ライブ作成";
@@ -335,6 +492,7 @@ $("newLive").onclick = () => {
 
 $("cancelForm").onclick = () => {
   if (!isAdmin || saving) return;
+
   editingId = null;
   showPanel("livePanel");
   loadLives();
@@ -342,32 +500,27 @@ $("cancelForm").onclick = () => {
 
 $("liveForm").onsubmit = async event => {
   event.preventDefault();
+
   if (!isAdmin || !auth.currentUser || saving) return;
 
   const version = authVersion;
   const id = editingId;
 
-  const data = {};
+  const data = collectFields(fields, [
+    "ticketPrice", "drinkPrice", "capacity"
+  ]);
 
-  fields.forEach(key => {
-    data[key] = $("" + key).value.trim();
-  });
-
-  if (!data.liveName || !data.venue) {
-    $("formStatus").textContent =
-      "ライブ名と会場を入力してください";
+  if (!data.liveName || !data.venue || !data.liveDate ||
+      !validNumber(data.ticketPrice) ||
+      !validNumber(data.drinkPrice) ||
+      !validNumber(data.capacity, 1)) {
+    $("formStatus").textContent = "入力内容を確認してください";
     return;
   }
 
-  ["ticketPrice", "drinkPrice", "capacity"].forEach(key => {
-    data[key] = Number(data[key]);
-  });
-
   data.updatedAt = serverTimestamp();
 
-  saving = true;
-  $("saveLive").disabled = true;
-  $("cancelForm").disabled = true;
+  setBusy(true);
   $("formStatus").textContent = "保存中...";
 
   try {
@@ -376,45 +529,46 @@ $("liveForm").onsubmit = async event => {
     } else {
       await addDoc(collection(db, "lives"), {
         ...data,
+        artists: [],
         createdBy: auth.currentUser.uid,
         createdAt: serverTimestamp()
       });
     }
 
-    if (version !== authVersion || !isAdmin) return;
+    if (!validSession(version)) return;
 
     editingId = null;
     showPanel("livePanel");
     await loadLives();
 
   } catch (error) {
-    if (version === authVersion) {
+    if (validSession(version)) {
       $("formStatus").textContent =
-        "保存失敗：" + (error.code || error.message);
+        "保存失敗：" + errorText(error);
     }
   } finally {
-    saving = false;
-    $("saveLive").disabled = false;
-    $("cancelForm").disabled = false;
+    setBusy(false);
   }
 };
 
-async function loadLives() {
+async function loadLives(selectMode = false) {
   if (!isAdmin) return;
 
   const version = authVersion;
-  const request = ++listVersion;
+  const request = ++viewVersion;
 
-  $("liveStatus").textContent = "読み込み中...";
-  $("liveList").replaceChildren();
+  const list = $(selectMode ? "selectLiveList" : "liveList");
+  const status = $(selectMode ? "selectStatus" : "liveStatus");
+
+  status.textContent = "読み込み中...";
+  list.replaceChildren();
 
   try {
     const snapshot = await getDocsFromServer(
       collection(db, "lives")
     );
 
-    if (version !== authVersion ||
-        request !== listVersion || !isAdmin) return;
+    if (!validSession(version) || request !== viewVersion) return;
 
     const lives = snapshot.docs.map(item => ({
       id: item.id,
@@ -427,88 +581,364 @@ async function loadLives() {
       )
     );
 
-    $("liveStatus").textContent = lives.length
+    status.textContent = lives.length
       ? lives.length + "件のライブ"
       : "まだライブが登録されていません";
 
     lives.forEach(item => {
       const data = item.data;
-      const card = document.createElement("div");
-      card.className = "live-card";
+      const artists = Array.isArray(data.artists)
+        ? data.artists : [];
 
-      const title = document.createElement("h3");
-      title.textContent = data.liveName || "名称未設定";
-
-      const info = document.createElement("p");
-      info.textContent =
+      const card = createCard(
+        data.liveName || "名称未設定",
         "開催日：" + (data.liveDate || "未定") + "\n" +
         "会場：" + (data.venue || "未定") + "\n" +
         "OPEN：" + (data.openTime || "未定") + "\n" +
         "START：" + (data.startTime || "未定") + "\n" +
-        "料金：¥" + Number(data.ticketPrice || 0).toLocaleString() +
-        " ＋ 1D ¥" + Number(data.drinkPrice || 0).toLocaleString() + "\n" +
-        "定員：" + (data.capacity || 0) + "名";
+        "料金：" + yen(data.ticketPrice) +
+        " ＋ 1D " + yen(data.drinkPrice) + "\n" +
+        "定員：" + (data.capacity || 0) + "名\n" +
+        "登録演者：" + artists.length + "名"
+      );
+
+      const manage = createButton("演者管理", () => {
+        if (!isAdmin || saving) return;
+
+        selectedLiveId = item.id;
+        artistReturnPanel = selectMode
+          ? "selectLivePanel" : "livePanel";
+
+        showPanel("manageArtistPanel");
+        loadArtists();
+      });
+
+      card.append(manage);
+
+      if (!selectMode) {
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        const edit = createButton("編集", () => {
+          if (!isAdmin || saving) return;
+
+          editingId = item.id;
+          $("liveForm").reset();
+
+          fields.forEach(key => {
+            $(key).value = data[key] ?? "";
+          });
+
+          $("formTitle").textContent = "ライブ情報編集";
+          $("formStatus").textContent = "";
+          showPanel("formPanel");
+        });
+
+        const remove = createButton("削除", async () => {
+          if (!isAdmin || saving) return;
+
+          if (!confirm(
+            "このライブと登録されている演者情報をすべて削除しますか？"
+          )) return;
+
+          const v = authVersion;
+          setBusy(true);
+
+          try {
+            await deleteDoc(doc(db, "lives", item.id));
+
+            if (validSession(v)) await loadLives();
+
+          } catch (error) {
+            if (validSession(v)) {
+              status.textContent = "削除失敗：" + errorText(error);
+            }
+          } finally {
+            setBusy(false);
+          }
+        }, "danger");
+
+        actions.append(edit, remove);
+        card.append(actions);
+      }
+
+      list.append(card);
+    });
+
+  } catch (error) {
+    if (validSession(version) && request === viewVersion) {
+      status.textContent = "読み込み失敗：" + errorText(error);
+    }
+  }
+}
+
+// 演者管理
+
+$("openArtists").onclick = () => {
+  if (!isAdmin || saving) return;
+  showPanel("selectLivePanel");
+  loadLives(true);
+};
+
+$("closeSelect").onclick = () => {
+  if (isAdmin && !saving) showPanel("adminPanel");
+};
+
+$("closeArtists").onclick = () => {
+  if (!isAdmin || saving) return;
+
+  selectedLiveId = null;
+  showPanel(artistReturnPanel);
+  loadLives(artistReturnPanel === "selectLivePanel");
+};
+
+$("newArtist").onclick = () => {
+  if (!isAdmin || !selectedLiveId || saving) return;
+
+  editingArtistId = null;
+  $("artistForm").reset();
+  $("artistFormTitle").textContent = "新規演者登録";
+  $("artistFormStatus").textContent = "";
+  showPanel("artistFormPanel");
+};
+
+$("cancelArtist").onclick = () => {
+  if (!isAdmin || saving) return;
+
+  editingArtistId = null;
+  showPanel("manageArtistPanel");
+  loadArtists();
+};
+
+async function loadArtists() {
+  if (!isAdmin || !selectedLiveId) return;
+
+  const version = authVersion;
+  const request = ++viewVersion;
+  const liveId = selectedLiveId;
+
+  $("artistStatus").textContent = "読み込み中...";
+  $("artistList").replaceChildren();
+  $("artistSummary").textContent = "";
+  $("selectedLiveName").textContent = "";
+
+  try {
+    const snapshot = await getDocFromServer(
+      doc(db, "lives", liveId)
+    );
+
+    if (!validSession(version) ||
+        request !== viewVersion ||
+        selectedLiveId !== liveId) return;
+
+    if (!snapshot.exists()) {
+      $("artistStatus").textContent =
+        "ライブが見つかりません";
+      return;
+    }
+
+    const live = snapshot.data();
+
+    const artists = Array.isArray(live.artists)
+      ? [...live.artists] : [];
+
+    artists.sort((a, b) =>
+      (a.artistStart || "99:99").localeCompare(
+        b.artistStart || "99:99"
+      )
+    );
+
+    $("selectedLiveName").textContent =
+      live.liveName || "名称未設定";
+
+    const totalSold = artists.reduce(
+      (sum, a) => sum + Number(a.soldTickets || 0), 0
+    );
+
+    const totalBack = artists.reduce(
+      (sum, a) => sum + Number(a.ticketBack || 0), 0
+    );
+
+    $("artistSummary").textContent =
+      "登録演者：" + artists.length + "名\n" +
+      "演者経由の販売枚数：" + totalSold + "枚\n" +
+      "チケット売上：" +
+      yen(totalSold * Number(live.ticketPrice || 0)) + "\n" +
+      "チケットバック合計：" + yen(totalBack);
+
+    $("artistStatus").textContent = artists.length
+      ? artists.length + "名の演者"
+      : "まだ演者が登録されていません";
+
+    artists.forEach(artist => {
+      const card = createCard(
+        artist.artistName || "名称未設定",
+        "出演：" + (artist.artistStart || "未定") +
+        " 〜 " + (artist.artistEnd || "未定") + "\n" +
+        "アカウントUID：" +
+        (artist.artistUid ? "登録済み" : "未登録") + "\n" +
+        "チケット販売：" +
+        Number(artist.soldTickets || 0) + "枚\n" +
+        "チケットバック：" + yen(artist.ticketBack) +
+        "\n\nセットリスト\n" +
+        (artist.setlist || "未登録") +
+        (artist.artistMemo
+          ? "\n\n備考\n" + artist.artistMemo : "")
+      );
 
       const actions = document.createElement("div");
       actions.className = "actions";
 
-      const edit = document.createElement("button");
-      edit.textContent = "編集";
-
-      edit.onclick = () => {
+      const edit = createButton("編集", () => {
         if (!isAdmin || saving) return;
-        editingId = item.id;
-        $("liveForm").reset();
 
-        fields.forEach(key => {
-          $(key).value = data[key] ?? "";
+        editingArtistId = artist.id;
+        $("artistForm").reset();
+
+        artistFields.forEach(key => {
+          $(key).value = artist[key] ??
+            (["soldTickets", "ticketBack"].includes(key) ? 0 : "");
         });
 
-        $("formTitle").textContent = "ライブ情報編集";
-        $("formStatus").textContent = "";
-        showPanel("formPanel");
-      };
+        $("artistFormTitle").textContent = "演者情報編集";
+        $("artistFormStatus").textContent = "";
+        showPanel("artistFormPanel");
+      });
 
-      const remove = document.createElement("button");
-      remove.textContent = "削除";
-      remove.className = "danger";
+      const remove = createButton("削除", async () => {
+        if (!isAdmin || saving) return;
 
-      remove.onclick = async () => {
-        if (!isAdmin) return;
-        if (!confirm("このライブを削除しますか？")) return;
+        if (!confirm(
+          artist.artistName + "をこのライブから削除しますか？"
+        )) return;
 
-        const currentVersion = authVersion;
-        remove.disabled = true;
-        edit.disabled = true;
+        const v = authVersion;
+        setBusy(true);
 
         try {
-          await deleteDoc(doc(db, "lives", item.id));
+          await changeArtists(liveId, list =>
+            list.filter(a => a.id !== artist.id)
+          );
 
-          if (currentVersion === authVersion && isAdmin) {
-            await loadLives();
-          }
+          if (validSession(v)) await loadArtists();
+
         } catch (error) {
-          if (currentVersion === authVersion) {
-            $("liveStatus").textContent =
-              "削除失敗：" + (error.code || error.message);
+          if (validSession(v)) {
+            $("artistStatus").textContent =
+              "削除失敗：" + errorText(error);
           }
-          remove.disabled = false;
-          edit.disabled = false;
+        } finally {
+          setBusy(false);
         }
-      };
+      }, "danger");
 
       actions.append(edit, remove);
-      card.append(title, info, actions);
-      $("liveList").append(card);
+      card.append(actions);
+      $("artistList").append(card);
     });
 
   } catch (error) {
-    if (version === authVersion && request === listVersion) {
-      $("liveStatus").textContent =
-        "読み込み失敗：" + (error.code || error.message);
+    if (validSession(version) && request === viewVersion) {
+      $("artistStatus").textContent =
+        "読み込み失敗：" + errorText(error);
     }
   }
 }
+
+// 同時編集による上書きを防ぐための処理
+
+async function changeArtists(liveId, change) {
+  const ref = doc(db, "lives", liveId);
+
+  await runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(ref);
+
+    if (!snapshot.exists()) {
+      throw new Error("ライブが存在しません");
+    }
+
+    const data = snapshot.data();
+
+    const artists = Array.isArray(data.artists)
+      ? data.artists : [];
+
+    const nextArtists = change(artists);
+
+    transaction.update(ref, {
+      artists: nextArtists,
+      updatedAt: serverTimestamp()
+    });
+  });
+}
+
+$("artistForm").onsubmit = async event => {
+  event.preventDefault();
+
+  if (!isAdmin || !auth.currentUser ||
+      !selectedLiveId || saving) return;
+
+  const version = authVersion;
+  const liveId = selectedLiveId;
+  const editId = editingArtistId;
+
+  const data = collectFields(artistFields, [
+    "soldTickets", "ticketBack"
+  ]);
+
+  if (!data.artistName ||
+      !validNumber(data.soldTickets) ||
+      !validNumber(data.ticketBack)) {
+    $("artistFormStatus").textContent =
+      "入力内容を確認してください";
+    return;
+  }
+
+  if (data.artistStart && data.artistEnd &&
+      data.artistStart >= data.artistEnd) {
+    $("artistFormStatus").textContent =
+      "終了時間は開始時間より後にしてください";
+    return;
+  }
+
+  const newId = editId || crypto.randomUUID();
+
+  setBusy(true);
+  $("artistFormStatus").textContent = "保存中...";
+
+  try {
+    await changeArtists(liveId, list => {
+      if (editId) {
+        if (!list.some(a => a.id === editId)) {
+          throw new Error("演者が見つかりません");
+        }
+
+        return list.map(a =>
+          a.id === editId ? { ...a, ...data } : a
+        );
+      }
+
+      if (list.length >= 50) {
+        throw new Error("登録上限は50名です");
+      }
+
+      return [...list, { ...data, id: newId }];
+    });
+
+    if (!validSession(version)) return;
+
+    editingArtistId = null;
+    showPanel("manageArtistPanel");
+    await loadArtists();
+
+  } catch (error) {
+    if (validSession(version)) {
+      $("artistFormStatus").textContent =
+        "保存失敗：" + errorText(error);
+    }
+  } finally {
+    setBusy(false);
+  }
+};
 </script>
 </body>
 </html>
