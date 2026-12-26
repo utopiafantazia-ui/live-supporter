@@ -1,0 +1,118 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIVE Supporter</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #0d0d14;
+  color: white;
+  font-family: sans-serif;
+  padding: 24px;
+}
+main {
+  max-width: 480px;
+  margin: 60px auto;
+}
+h1 {
+  font-size: 36px;
+  color: #b78aff;
+}
+.subtitle { color: #aaa; }
+section {
+  background: #191923;
+  border: 1px solid #333;
+  border-radius: 18px;
+  padding: 24px;
+  margin-top: 28px;
+}
+button {
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #7849d6;
+  color: white;
+  font-size: 16px;
+  margin-top: 12px;
+}
+#status {
+  color: #bbb;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>LIVE Supporter</h1>
+  <p class="subtitle">ARTIST & EVENT MANAGEMENT</p>
+  <section>
+    <h2>ライブ管理システム</h2>
+    <p>Googleアカウントでログイン</p>
+    <button id="login" disabled>Googleでログイン</button>
+    <p id="status">接続準備中...</p>
+    <button id="logout" hidden>ログアウト</button>
+  </section>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBIWJsd39ZlSBsebDrgwNfen9dxx7xeNB0",
+  authDomain: "live-supporter-678ef.firebaseapp.com",
+  projectId: "live-supporter-678ef",
+  storageBucket: "live-supporter-678ef.firebasestorage.app",
+  messagingSenderId: "712944480027",
+  appId: "1:712944480027:web:d150bcb5116a64d5fcadbe"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+const login = document.getElementById("login");
+const logout = document.getElementById("logout");
+const status = document.getElementById("status");
+
+login.onclick = async () => {
+  login.disabled = true;
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (error) {
+    status.textContent = error.code || error.message;
+  } finally {
+    login.disabled = false;
+  }
+};
+
+logout.onclick = async () => {
+  try {
+    await signOut(auth);
+  } catch (error) {
+    status.textContent = error.message;
+  }
+};
+
+onAuthStateChanged(auth, user => {
+  login.disabled = false;
+  login.hidden = !!user;
+  logout.hidden = !user;
+  status.textContent = user
+    ? "ログイン成功\n" + user.displayName + "\nUID: " + user.uid
+    : "ログインしてください";
+});
+</script>
+</body>
+</html>
