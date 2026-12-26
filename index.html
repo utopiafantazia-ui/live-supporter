@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -45,6 +44,10 @@ button {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+#role {
+  color: #b78aff;
+  font-weight: bold;
+}
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -54,14 +57,30 @@ button {
   <p class="subtitle">ARTIST & EVENT MANAGEMENT</p>
   <section>
     <h2>ライブ管理システム</h2>
-    <p>Googleアカウントでログイン</p>
     <button id="login" disabled>Googleでログイン</button>
     <p id="status">接続準備中...</p>
+    <p id="role"></p>
     <button id="logout" hidden>ログアウト</button>
   </section>
+
+  <section id="adminPanel" hidden>
+    <h2>管理者ダッシュボード</h2>
+    <p>管理者としてログインしています。</p>
+    <button disabled>ライブ管理（準備中）</button>
+    <button disabled>演者管理（準備中）</button>
+    <button disabled>タイムテーブル（準備中）</button>
+    <button disabled>チケット・収支管理（準備中）</button>
+  </section>
+
+  <section id="artistPanel" hidden>
+    <h2>一般ユーザー画面</h2>
+    <p>演者向け機能は準備中です。</p>
+  </section>
 </main>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
 import {
   getAuth,
   GoogleAuthProvider,
@@ -69,6 +88,12 @@ import {
   onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+import {
+  getFirestore,
+  doc,
+  getDocFromServer
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBIWJsd39ZlSBsebDrgwNfen9dxx7xeNB0",
@@ -81,10 +106,17 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 const provider = new GoogleAuthProvider();
+
 const login = document.getElementById("login");
 const logout = document.getElementById("logout");
 const status = document.getElementById("status");
+const role = document.getElementById("role");
+const adminPanel = document.getElementById("adminPanel");
+const artistPanel = document.getElementById("artistPanel");
+
+let authVersion = 0;
 
 login.onclick = async () => {
   login.disabled = true;
@@ -105,13 +137,43 @@ logout.onclick = async () => {
   }
 };
 
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, async user => {
+  const version = ++authVersion;
+
   login.disabled = false;
   login.hidden = !!user;
   logout.hidden = !user;
-  status.textContent = user
-    ? "ログイン成功\n" + user.displayName + "\nUID: " + user.uid
-    : "ログインしてください";
+  adminPanel.hidden = true;
+  artistPanel.hidden = true;
+  role.textContent = "";
+
+  if (!user) {
+    status.textContent = "ログインしてください";
+    return;
+  }
+
+  status.textContent = "ようこそ、" + (user.displayName || "ユーザー") + "さん";
+  role.textContent = "権限を確認しています...";
+
+  try {
+    const adminDoc = await getDocFromServer(
+      doc(db, "admins", user.uid)
+    );
+
+    if (version !== authVersion) return;
+
+    if (adminDoc.exists()) {
+      role.textContent = "権限：管理者";
+      adminPanel.hidden = false;
+    } else {
+      role.textContent = "権限：一般ユーザー";
+      artistPanel.hidden = false;
+    }
+  } catch (error) {
+    if (version !== authVersion) return;
+    role.textContent = "権限の確認に失敗しました";
+    status.textContent = error.code || error.message;
+  }
 });
 </script>
 </body>
