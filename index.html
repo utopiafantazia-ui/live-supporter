@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -11,35 +12,63 @@ body {
   background: #0d0d14;
   color: white;
   font-family: sans-serif;
-  padding: 24px;
+  padding: 20px;
 }
 main {
-  max-width: 480px;
-  margin: 60px auto;
+  max-width: 600px;
+  margin: 30px auto;
 }
 h1 {
   font-size: 36px;
   color: #b78aff;
 }
-.subtitle { color: #aaa; }
+h2 { font-size: 23px; }
+.subtitle { color: #aaa; font-size: 13px; }
 section {
   background: #191923;
   border: 1px solid #333;
   border-radius: 18px;
-  padding: 24px;
-  margin-top: 28px;
+  padding: 22px;
+  margin-top: 24px;
 }
 button {
   width: 100%;
-  padding: 16px;
+  padding: 15px;
   border: 0;
   border-radius: 12px;
   background: #7849d6;
   color: white;
   font-size: 16px;
   margin-top: 12px;
+  cursor: pointer;
 }
-#status {
+button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.secondary { background: #30303e; }
+.danger { background: #853747; }
+label {
+  display: block;
+  color: #ccc;
+  font-size: 14px;
+  margin-top: 16px;
+}
+input, textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 13px;
+  margin-top: 7px;
+  background: #101018;
+  color: white;
+  border: 1px solid #414150;
+  border-radius: 9px;
+  font-size: 16px;
+  color-scheme: dark;
+}
+textarea { resize: vertical; }
+#status, #liveStatus {
   color: #bbb;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -48,6 +77,30 @@ button {
   color: #b78aff;
   font-weight: bold;
 }
+.live-card {
+  background: #101018;
+  border: 1px solid #393947;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 14px;
+}
+.live-card h3 {
+  color: #c9a8ff;
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.live-card p {
+  color: #ccc;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+}
+.actions button { flex: 1; }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -55,6 +108,7 @@ button {
 <main>
   <h1>LIVE Supporter</h1>
   <p class="subtitle">ARTIST & EVENT MANAGEMENT</p>
+
   <section>
     <h2>ライブ管理システム</h2>
     <button id="login" disabled>Googleでログイン</button>
@@ -65,11 +119,72 @@ button {
 
   <section id="adminPanel" hidden>
     <h2>管理者ダッシュボード</h2>
-    <p>管理者としてログインしています。</p>
-    <button disabled>ライブ管理（準備中）</button>
+    <button id="openLives">ライブ管理</button>
     <button disabled>演者管理（準備中）</button>
     <button disabled>タイムテーブル（準備中）</button>
     <button disabled>チケット・収支管理（準備中）</button>
+  </section>
+
+  <section id="livePanel" hidden>
+    <h2>ライブ管理</h2>
+    <button id="newLive">＋ 新規ライブ作成</button>
+    <p id="liveStatus"></p>
+    <div id="liveList"></div>
+    <button id="closeLives" class="secondary">戻る</button>
+  </section>
+
+  <section id="formPanel" hidden>
+    <h2 id="formTitle">新規ライブ作成</h2>
+
+    <form id="liveForm">
+      <label>ライブ名
+        <input id="liveName" required maxlength="120"
+          placeholder="ライブタイトル">
+      </label>
+
+      <label>開催日
+        <input id="liveDate" type="date" required>
+      </label>
+
+      <label>会場
+        <input id="venue" required maxlength="120"
+          placeholder="会場名">
+      </label>
+
+      <label>開場時間
+        <input id="openTime" type="time">
+      </label>
+
+      <label>開演時間
+        <input id="startTime" type="time">
+      </label>
+
+      <label>チケット料金（円）
+        <input id="ticketPrice" type="number"
+          min="0" step="1" required value="3000">
+      </label>
+
+      <label>ドリンク料金（円）
+        <input id="drinkPrice" type="number"
+          min="0" step="1" required value="500">
+      </label>
+
+      <label>定員（人）
+        <input id="capacity" type="number"
+          min="1" step="1" required value="70">
+      </label>
+
+      <label>備考
+        <textarea id="memo" rows="4"
+          maxlength="3000"
+          placeholder="ライブの詳細や注意事項"></textarea>
+      </label>
+
+      <p id="formStatus"></p>
+      <button id="saveLive" type="submit">保存する</button>
+      <button id="cancelForm" type="button"
+        class="secondary">キャンセル</button>
+    </form>
   </section>
 
   <section id="artistPanel" hidden>
@@ -92,7 +207,13 @@ import {
 import {
   getFirestore,
   doc,
-  getDocFromServer
+  getDocFromServer,
+  collection,
+  addDoc,
+  getDocsFromServer,
+  updateDoc,
+  deleteDoc,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -109,51 +230,67 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const provider = new GoogleAuthProvider();
 
-const login = document.getElementById("login");
-const logout = document.getElementById("logout");
-const status = document.getElementById("status");
-const role = document.getElementById("role");
-const adminPanel = document.getElementById("adminPanel");
-const artistPanel = document.getElementById("artistPanel");
+const $ = id => document.getElementById(id);
 
 let authVersion = 0;
+let isAdmin = false;
+let editingId = null;
+let listVersion = 0;
+let saving = false;
 
-login.onclick = async () => {
-  login.disabled = true;
+const fields = [
+  "liveName", "liveDate", "venue",
+  "openTime", "startTime", "ticketPrice",
+  "drinkPrice", "capacity", "memo"
+];
+
+function showPanel(name) {
+  ["adminPanel", "livePanel", "formPanel", "artistPanel"]
+    .forEach(id => $(id).hidden = id !== name);
+}
+
+$("login").onclick = async () => {
+  $("login").disabled = true;
   try {
     await signInWithPopup(auth, provider);
   } catch (error) {
-    status.textContent = error.code || error.message;
+    $("status").textContent = error.code || error.message;
   } finally {
-    login.disabled = false;
+    $("login").disabled = false;
   }
 };
 
-logout.onclick = async () => {
+$("logout").onclick = async () => {
   try {
     await signOut(auth);
   } catch (error) {
-    status.textContent = error.message;
+    $("status").textContent = error.message;
   }
 };
 
 onAuthStateChanged(auth, async user => {
   const version = ++authVersion;
+  ++listVersion;
+  isAdmin = false;
+  editingId = null;
 
-  login.disabled = false;
-  login.hidden = !!user;
-  logout.hidden = !user;
-  adminPanel.hidden = true;
-  artistPanel.hidden = true;
-  role.textContent = "";
+  $("login").disabled = false;
+  $("login").hidden = !!user;
+  $("logout").hidden = !user;
+  $("role").textContent = "";
+  $("liveList").replaceChildren();
+  $("liveForm").reset();
+  showPanel(null);
 
   if (!user) {
-    status.textContent = "ログインしてください";
+    $("status").textContent = "ログインしてください";
     return;
   }
 
-  status.textContent = "ようこそ、" + (user.displayName || "ユーザー") + "さん";
-  role.textContent = "権限を確認しています...";
+  $("status").textContent =
+    "ようこそ、" + (user.displayName || "ユーザー") + "さん";
+
+  $("role").textContent = "権限を確認しています...";
 
   try {
     const adminDoc = await getDocFromServer(
@@ -162,19 +299,216 @@ onAuthStateChanged(auth, async user => {
 
     if (version !== authVersion) return;
 
-    if (adminDoc.exists()) {
-      role.textContent = "権限：管理者";
-      adminPanel.hidden = false;
-    } else {
-      role.textContent = "権限：一般ユーザー";
-      artistPanel.hidden = false;
-    }
+    isAdmin = adminDoc.exists();
+
+    $("role").textContent = isAdmin
+      ? "権限：管理者"
+      : "権限：一般ユーザー";
+
+    showPanel(isAdmin ? "adminPanel" : "artistPanel");
+
   } catch (error) {
     if (version !== authVersion) return;
-    role.textContent = "権限の確認に失敗しました";
-    status.textContent = error.code || error.message;
+    $("role").textContent = "権限の確認に失敗しました";
+    $("status").textContent = error.code || error.message;
   }
 });
+
+$("openLives").onclick = () => {
+  if (!isAdmin) return;
+  showPanel("livePanel");
+  loadLives();
+};
+
+$("closeLives").onclick = () => {
+  if (isAdmin) showPanel("adminPanel");
+};
+
+$("newLive").onclick = () => {
+  if (!isAdmin || saving) return;
+  editingId = null;
+  $("liveForm").reset();
+  $("formTitle").textContent = "新規ライブ作成";
+  $("formStatus").textContent = "";
+  showPanel("formPanel");
+};
+
+$("cancelForm").onclick = () => {
+  if (!isAdmin || saving) return;
+  editingId = null;
+  showPanel("livePanel");
+  loadLives();
+};
+
+$("liveForm").onsubmit = async event => {
+  event.preventDefault();
+  if (!isAdmin || !auth.currentUser || saving) return;
+
+  const version = authVersion;
+  const id = editingId;
+
+  const data = {};
+
+  fields.forEach(key => {
+    data[key] = $("" + key).value.trim();
+  });
+
+  if (!data.liveName || !data.venue) {
+    $("formStatus").textContent =
+      "ライブ名と会場を入力してください";
+    return;
+  }
+
+  ["ticketPrice", "drinkPrice", "capacity"].forEach(key => {
+    data[key] = Number(data[key]);
+  });
+
+  data.updatedAt = serverTimestamp();
+
+  saving = true;
+  $("saveLive").disabled = true;
+  $("cancelForm").disabled = true;
+  $("formStatus").textContent = "保存中...";
+
+  try {
+    if (id) {
+      await updateDoc(doc(db, "lives", id), data);
+    } else {
+      await addDoc(collection(db, "lives"), {
+        ...data,
+        createdBy: auth.currentUser.uid,
+        createdAt: serverTimestamp()
+      });
+    }
+
+    if (version !== authVersion || !isAdmin) return;
+
+    editingId = null;
+    showPanel("livePanel");
+    await loadLives();
+
+  } catch (error) {
+    if (version === authVersion) {
+      $("formStatus").textContent =
+        "保存失敗：" + (error.code || error.message);
+    }
+  } finally {
+    saving = false;
+    $("saveLive").disabled = false;
+    $("cancelForm").disabled = false;
+  }
+};
+
+async function loadLives() {
+  if (!isAdmin) return;
+
+  const version = authVersion;
+  const request = ++listVersion;
+
+  $("liveStatus").textContent = "読み込み中...";
+  $("liveList").replaceChildren();
+
+  try {
+    const snapshot = await getDocsFromServer(
+      collection(db, "lives")
+    );
+
+    if (version !== authVersion ||
+        request !== listVersion || !isAdmin) return;
+
+    const lives = snapshot.docs.map(item => ({
+      id: item.id,
+      data: item.data()
+    }));
+
+    lives.sort((a, b) =>
+      String(a.data.liveDate || "").localeCompare(
+        String(b.data.liveDate || "")
+      )
+    );
+
+    $("liveStatus").textContent = lives.length
+      ? lives.length + "件のライブ"
+      : "まだライブが登録されていません";
+
+    lives.forEach(item => {
+      const data = item.data;
+      const card = document.createElement("div");
+      card.className = "live-card";
+
+      const title = document.createElement("h3");
+      title.textContent = data.liveName || "名称未設定";
+
+      const info = document.createElement("p");
+      info.textContent =
+        "開催日：" + (data.liveDate || "未定") + "\n" +
+        "会場：" + (data.venue || "未定") + "\n" +
+        "OPEN：" + (data.openTime || "未定") + "\n" +
+        "START：" + (data.startTime || "未定") + "\n" +
+        "料金：¥" + Number(data.ticketPrice || 0).toLocaleString() +
+        " ＋ 1D ¥" + Number(data.drinkPrice || 0).toLocaleString() + "\n" +
+        "定員：" + (data.capacity || 0) + "名";
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
+      const edit = document.createElement("button");
+      edit.textContent = "編集";
+
+      edit.onclick = () => {
+        if (!isAdmin || saving) return;
+        editingId = item.id;
+        $("liveForm").reset();
+
+        fields.forEach(key => {
+          $(key).value = data[key] ?? "";
+        });
+
+        $("formTitle").textContent = "ライブ情報編集";
+        $("formStatus").textContent = "";
+        showPanel("formPanel");
+      };
+
+      const remove = document.createElement("button");
+      remove.textContent = "削除";
+      remove.className = "danger";
+
+      remove.onclick = async () => {
+        if (!isAdmin) return;
+        if (!confirm("このライブを削除しますか？")) return;
+
+        const currentVersion = authVersion;
+        remove.disabled = true;
+        edit.disabled = true;
+
+        try {
+          await deleteDoc(doc(db, "lives", item.id));
+
+          if (currentVersion === authVersion && isAdmin) {
+            await loadLives();
+          }
+        } catch (error) {
+          if (currentVersion === authVersion) {
+            $("liveStatus").textContent =
+              "削除失敗：" + (error.code || error.message);
+          }
+          remove.disabled = false;
+          edit.disabled = false;
+        }
+      };
+
+      actions.append(edit, remove);
+      card.append(title, info, actions);
+      $("liveList").append(card);
+    });
+
+  } catch (error) {
+    if (version === authVersion && request === listVersion) {
+      $("liveStatus").textContent =
+        "読み込み失敗：" + (error.code || error.message);
+    }
+  }
+}
 </script>
 </body>
 </html>
